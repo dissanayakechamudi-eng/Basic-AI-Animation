@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Military Desert Escape - Final Mission</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Courier New', monospace; }
+        canvas { display: block; cursor: crosshair; }
+        #instructions {
+            position: fixed;
+            bottom: 15px;
+            left: 15px;
+            background: rgba(0,0,0,0.7);
+            color: #ffd966;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 10;
+            backdrop-filter: blur(4px);
+            font-family: monospace;
+        }
+        #status {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.6);
+            color: #0f0;
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 10;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+<div id="status">📍 ESCAPE THE DESERT</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let collisionCanvas = document.createElement("canvas");
+let collisionCtx = collisionCanvas.getContext("2d");
+
+// ===== IMAGES =====
+let bg1 = new Image();
+bg1.src = "desert_bg.jpg";
+
+let bg2 = new Image();
+bg2.src = "pp.jpg"; 
+
+let bg3 = new Image();
+bg3.src = "desert background2.jpg";
+
+let bgNoon = new Image();
+bgNoon.src = "desert background.jpg";
+
+let bgRiver = new Image();
+bgRiver.src = "river background.jpg";
+
+let bridgeImg = new Image();
+bridgeImg.src = "brii.png";
+
+let currentBG = parseInt(sessionStorage.getItem("savedLevel")) || 1;
+
+let soldierImg = new Image();
+soldierImg.src = "Sold.png";
+
+let houseImg = new Image();
+houseImg.src = "hou.png";
+
+let heliImg = new Image();
+heliImg.src = "heli.png";
+
+let explosionImg = new Image();
+explosionImg.src = "explosion.png";
+
+let birdsImg = new Image();
+birdsImg.src = "birds.png";
+
+let tigerWalkImg = new Image();
+tigerWalkImg.src = "walking tiger.png";
+
+let tigerAttackImg = new Image();
+tigerAttackImg.src = "jumping tiger.png";
+
+let tigerDeadImg = new Image();
+tigerDeadImg.src = "dead tiger.png";
+
+let gunfireImg = new Image();
+gunfireImg.src = "gunfire.png";
+
+let redMarkImg = new Image();
+redMarkImg.src = "red mark.png";
+
+let monkeyImg = new Image();
+monkeyImg.src = "Monkey.png";
+
+let bgCamp = new Image();
+bgCamp.src = "camp background.jpg";
+
+let commanderSaluteImg = new Image();
+commanderSaluteImg.src = "boo.png"; // salute
+
+let commanderClapImg = new Image();
+commanderClapImg.src = "ruo.png"; // clap
+
+
+
+// ===== OBJECTS =====
+
+let soldier = {
+    x: 50,
+    y: canvas.height - 180,
+    speed: 7,
+    width: 120,
+    height: 140,
+    facing: "right"
+};
+
+// Restore player position based on saved level
+window.addEventListener("load", () => {
+
+    if (currentBG === 2) {
+        soldier.x = 20;
+    }
+
+    if (currentBG === 3) {
+        soldier.x = 20;
+    }
+
+    if (currentBG === 4) {
+        soldier.x = 20;
+    }
+
+    if (currentBG === 5) {
+        soldier.x = canvas.width / 2 - soldier.width / 2;
+        soldier.y = canvas.height - 200;
+    }
+
+});
+
+let helicopter = {
+    x: 0,
+    y: 100,
+    speed: 6,
+    direction: 1, // 1 = right, -1 = left
+    active: false
+};
+
+
+
+let targeting = false;
+let targetStartTime = 0;
+let explosionActive = false;
+let soldierAlive = true;
+
+let tiger = {
+    x: canvas.width - 200,
+    y: canvas.height - 180,
+    width: 150,
+    height: 125,
+    speed: 2,
+    alive: true,
+    attacking: false
+};
+
+let soldierSpeechStartTime = null;
+let tigerVisible = false;
+let shooting = false;
+let attackDistance = 80;
+let attackTime = null;
+let showRedMark = false;
+
+let timeOfDay = "morning";
+let noonStartTime = null;
+let showHeatSpeech = false;
+let showBottle = false;
+let drinking = false;
+let drinkStartTime = null;
+let bottleImg = new Image();
+bottleImg.src = "bottle.png";
+
+let showMsg = false;
+let msgTimer = 0;
+
+let bridgeActive = false;
+let autoCross = false;
+
+let steppingBack = false;
+let stepBackTarget = 0;
+
+// Victory message when crossing bridge
+let showVictoryMsg = false;
+let victoryMsgTimer = 0;
+
+
+let finalSceneStartTime = null;
+let commanderState = "salute";
+
+
+// bird flock
+let bird = {
+    x: -80,
+    y: 80,
+    speed: 1
+};
+
+let showBirdSpeech = false;
+let showSoldierSpeech = false;
+let dialogueStartTime = 0;
+let dialogueTriggered = false;
+
+let bridge = {
+    x: 0,
+    y: 0,
+    width: 500,
+    height: 80
+};
+
+let houseWidth = 350;
+let houseHeight = 350;
+
+let house = {
+    x: canvas.width - houseWidth - 50,
+    y: canvas.height - houseHeight - 20
+};
+
+let drops = [];
+let riverY = canvas.height / 2 + 50;
+let hitRiver = false;
+
+// ===== KEYS =====
+let keys = { left:false, right:false, up:false, down:false };
+
+window.addEventListener("keydown", function(e) {
+    if (e.key === "ArrowRight") {
+        soldier.facing = "right";
+        keys.right = true;
+    }
+    if (e.key === "ArrowLeft") {
+        soldier.facing = "left";
+        keys.left = true;
+    }
+    if (e.key === "ArrowUp") keys.up = true;
+    if (e.key === "ArrowDown") keys.down = true;
+
+    // B KEY - bridge deploy (level 4)
+    if (e.key.toLowerCase() === "b" && currentBG === 4 && !bridgeActive && !autoCross) {
+        bridgeActive = true;
+        autoCross = true;
+        if (soldier.facing === "right") {
+            bridge.x = soldier.x + soldier.width - 20;
+        } else {
+            bridge.x = soldier.x - bridge.width + 20;
+        }
+        bridge.y = soldier.y + soldier.height - 30;
+        showMsg = false;
+    }
+    
+    if (e.key.toLowerCase() === "s") {
+        shooting = true;
+    }
+    
+    if (e.key.toLowerCase() === "n" && currentBG === 3 && timeOfDay !== "noon") {
+        timeOfDay = "noon";
+        noonStartTime = Date.now();
+        showHeatSpeech = false;
+        showBottle = false;
+        drinking = false;
+        drinkStartTime = null;
+    }
+});
+
+window.addEventListener("keyup", function(e) {
+    if (e.key === "ArrowRight") keys.right = false;
+    if (e.key === "ArrowLeft") keys.left = false;
+    if (e.key === "ArrowUp") keys.up = false;
+    if (e.key === "ArrowDown") keys.down = false;
+    if (e.key.toLowerCase() === "s") shooting = false;
+});
+
+function getRiverEdgeX(y) {
+    return canvas.width / 3 + Math.sin(y * 0.01) * 60 + (y * 0.2);
+}
+
+// ===== UPDATE =====
+function update() {
+    if (soldierAlive && !explosionActive && !autoCross && !steppingBack) {
+        if (keys.right) soldier.x += soldier.speed;
+        if (keys.left) soldier.x -= soldier.speed;
+        if (keys.up) soldier.y -= soldier.speed;
+        if (keys.down) soldier.y += soldier.speed;
+    }
+	
+
+	if (currentBG === 5 && finalSceneStartTime) {
+    let elapsed = Date.now() - finalSceneStartTime;
+
+    if (elapsed > 2000) {
+        commanderState = "clap";
+    }
+}
+
+    // Boundaries
+    soldier.x = Math.max(0, Math.min(canvas.width - soldier.width, soldier.x));
+    soldier.y = Math.max(0, Math.min(canvas.height - soldier.height, soldier.y));
+
+    // LEVEL 1 helicopter activation
+    if (currentBG === 1 && !helicopter.active && soldier.x > 100) {
+        helicopter.active = true;
+        helicopter.x = -200;
+    }
+
+    // LEVEL TRANSITIONS
+    if (soldier.x > canvas.width - soldier.width - 10 && currentBG === 1) {
+        currentBG = 2;
+		
+		sessionStorage.setItem("savedLevel", currentBG);
+		
+        soldier.x = 20;
+        helicopter.x = canvas.width;
+        helicopter.active = false;
+        drops = [];
+        soldierAlive = true;
+        tigerVisible = true;
+        tiger.alive = true;
+        tiger.attacking = false;
+        attackTime = null;
+        showRedMark = false;
+        explosionActive = false;
+    }
+
+    if (soldier.x > canvas.width - soldier.width - 10 && currentBG === 2) {
+        currentBG = 3;
+		
+		sessionStorage.setItem("savedLevel", currentBG);
+		
+        soldier.x = 20;
+        tigerVisible = false;
+        shooting = false;
+        showBirdSpeech = false;
+        showSoldierSpeech = false;
+        timeOfDay = "morning";
+        noonStartTime = null;
+        showHeatSpeech = false;
+        showBottle = false;
+        drinking = false;
+    }
+
+    if (soldier.x > canvas.width - soldier.width - 10 && currentBG === 3) {
+        currentBG = 4;
+		
+		sessionStorage.setItem("savedLevel", currentBG);
+		
+        soldier.x = 20;
+        bridgeActive = false;
+        autoCross = false;
+        steppingBack = false;
+        hitRiver = false;
+        showMsg = false;
+    }
+
+    // FINAL SCENE: Level 5 Camp (Mission Complete)
+     if (soldier.x > canvas.width - soldier.width - 10 && currentBG === 4) {
+     currentBG = 5;
+     finalSceneStartTime = Date.now();   
+     commanderState = "salute";          
+
+     soldier.x = canvas.width / 2 - soldier.width / 2;
+     soldier.y = canvas.height - 200;
+		
+        // Disable movement in final scene
+        keys.right = false;
+        keys.left = false;
+        keys.up = false;
+        keys.down = false;
+    }
+
+    // Update victory message timer
+    if (victoryMsgTimer > 0) {
+        victoryMsgTimer--;
+        if (victoryMsgTimer === 0) {
+            showVictoryMsg = false;
+        }
+    }
+
+
+    // Helicopter movement level 1 (bounce inside screen)
+	if (helicopter.active && currentBG === 1) {
+
+    helicopter.x += helicopter.speed * helicopter.direction;
+
+    // Right edge
+    if (helicopter.x >= canvas.width - 160) {
+        helicopter.direction = -1;
+    }
+
+    // Left edge
+    if (helicopter.x <= 0) {
+        helicopter.direction = 1;
+    }
+}
+
+    // Drops only level 1
+    for (let i = 0; i < drops.length; i++) {
+        drops[i].y += drops[i].speed;
+        if (drops[i].y > canvas.height) {
+            drops.splice(i, 1);
+            i--;
+        }
+    }
+
+    // ===== LEVEL 2 TIGER & BIRD =====
+    if (currentBG === 2) {
+        bird.x += bird.speed;
+        if (bird.x > canvas.width + 80) bird.x = -80;
+
+        if (!dialogueTriggered && soldier.x > 150) {
+            dialogueTriggered = true;
+            showBirdSpeech = true;
+            dialogueStartTime = Date.now();
+        }
+
+        if (showBirdSpeech && Date.now() - dialogueStartTime > 1000) {
+            showBirdSpeech = false;
+            showSoldierSpeech = true;
+            soldierSpeechStartTime = Date.now();
+        }
+
+        if (showSoldierSpeech && soldierSpeechStartTime !== null && Date.now() - soldierSpeechStartTime > 1000) {
+            showSoldierSpeech = false;
+        }
+
+        if (tigerVisible && tiger.alive) {
+            let soldierCenter = soldier.x + soldier.width / 2;
+            let tigerCenter = tiger.x + tiger.width / 2;
+            let distance = Math.abs(soldierCenter - tigerCenter);
+
+			//DECISION MAKING
+            if (distance > attackDistance) {
+                if (soldier.x < tiger.x) tiger.x -= tiger.speed;
+                else tiger.x += tiger.speed;
+                tiger.attacking = false;
+            } else {
+                tiger.attacking = true;
+                if (soldierAlive && !attackTime) {
+                    soldierAlive = false;
+                    attackTime = Date.now();
+                }
+            }
+        }
+
+		//REACTIVE BEHAVIOUR
+        if (shooting && tigerVisible && tiger.alive) {
+            tiger.alive = false;
+            tiger.attacking = false;
+        }
+
+        if (!soldierAlive && attackTime !== null && Date.now() - attackTime > 1000) {
+            showRedMark = true;
+        }
+    }
+
+    // ===== LEVEL 3 NOON SEQUENCE =====
+	
+	//HEAT SENSING AND TIME-BASED BEHAVIOUR
+    if (currentBG === 3 && timeOfDay === "noon" && noonStartTime !== null) {
+        let elapsed = Date.now() - noonStartTime;
+		
+		//show speech after 1 second
+        if (elapsed > 1000 && elapsed < 3000) showHeatSpeech = true;
+        
+		//hide speech and showw bottle after 3 seconds
+		if (elapsed >= 3000) {
+            showHeatSpeech = false;
+            showBottle = true;
+        }
+		
+		//start drinking
+        if (elapsed >= 3500 && !drinking) {
+            drinking = true;
+            if (!drinkStartTime) drinkStartTime = Date.now();
+        }
+        if (drinking && drinkStartTime && Date.now() - drinkStartTime > 2000) {
+            showBottle = false;
+            drinking = false;
+        }
+    }
+
+    // Auto-cross bridge (level 4)
+    if (currentBG === 4 && autoCross && bridgeActive) {
+        if (soldier.facing === "right") {
+            soldier.x += soldier.speed;
+            if (soldier.x >= bridge.x + bridge.width - soldier.width) {
+                soldier.x = bridge.x + bridge.width - soldier.width;
+                autoCross = false;
+                showVictoryMsg = true;
+                victoryMsgTimer = 60;
+            }
+        } else {
+            soldier.x -= soldier.speed;
+            if (soldier.x <= bridge.x) {
+                soldier.x = bridge.x;
+                autoCross = false;
+                showVictoryMsg = true;
+                victoryMsgTimer = 60;
+            }
+        }
+        return;
+    }
+
+    // message timer
+    if (msgTimer > 0) {
+        msgTimer--;
+        if (msgTimer === 0) showMsg = false;
+    }
+
+    // ===== RIVER BANK COLLISION (LEVEL 4) =====
+    if (currentBG === 4 && !bridgeActive && !autoCross && !steppingBack) {
+        let soldierBottom = soldier.y + soldier.height;
+        let riverEdgeX = getRiverEdgeX(soldierBottom);
+        let nextX = soldier.x;
+        if (keys.right) nextX += soldier.speed;
+        
+        if (keys.right && nextX + soldier.width >= riverEdgeX) {
+            soldier.x = riverEdgeX - soldier.width - 5;
+            if (!steppingBack) {
+                steppingBack = true;
+                hitRiver = true;
+                showMsg = true;
+                msgTimer = 130;
+                stepBackTarget = soldier.x - 110;
+            }
+        }
+    }
+
+    // step back movement
+    if (steppingBack) {
+        if (soldier.facing === "right") {
+            soldier.x -= soldier.speed;
+            if (soldier.x <= stepBackTarget) steppingBack = false;
+        } else {
+            soldier.x += soldier.speed;
+            if (soldier.x >= stepBackTarget) steppingBack = false;
+        }
+        return;
+    }
+}
+
+// ===== DRAW EVERYTHING =====
+function draw() {
+    // --- Background rendering per level ---
+    if (currentBG === 1 && bg1.complete) ctx.drawImage(bg1, 0, 0, canvas.width, canvas.height);
+    if (currentBG === 2 && bg2.complete) ctx.drawImage(bg2, 0, 0, canvas.width, canvas.height);
+    
+    if (currentBG === 3) {
+        if (timeOfDay === "morning" && bg3.complete) ctx.drawImage(bg3, 0, 0, canvas.width, canvas.height);
+        if (timeOfDay === "noon" && bgNoon.complete) ctx.drawImage(bgNoon, 0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.fillStyle = "white";
+        ctx.font = "bold 28px 'Courier New'";
+        ctx.shadowColor = "black";
+        ctx.shadowBlur = 6;
+        ctx.textAlign = "center";
+        if (timeOfDay === "morning") ctx.fillText(" EARLY MORNING", canvas.width / 2, 60);
+        if (timeOfDay === "noon") ctx.fillText(" SCORCHING NOON", canvas.width / 2, 60);
+        ctx.restore();
+    }
+    
+    if (currentBG === 4 && bgRiver.complete) ctx.drawImage(bgRiver, 0, 0, canvas.width, canvas.height);
+    if (currentBG === 4 && bridgeActive && bridgeImg.complete) {
+        ctx.drawImage(bridgeImg, bridge.x, bridge.y, bridge.width, bridge.height);
+    }
+    
+    // ===== FINAL SCENE - CAMP BACKGROUND WITH CLAPPING SOLDIER =====
+    if (currentBG === 5) {
+        if (bgCamp.complete) {
+            ctx.drawImage(bgCamp, 0, 0, canvas.width, canvas.height);
+        } else {
+            let grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, "#2b5e3b");
+            grad.addColorStop(1, "#7b3f00");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        
+        // Draw CLAPPING SOLDIER (welcoming hero back safely)
+		  let x = canvas.width / 2 + 160;
+          let y = canvas.height - 180;
+          let w = 120;
+          let h = 160;
+
+        // Salute first
+        if (commanderState === "salute" && commanderSaluteImg.complete) {
+        ctx.drawImage(commanderSaluteImg, x, y, w, h);
+}
+
+       // Then clap
+       if (commanderState === "clap" && commanderClapImg.complete) {
+       ctx.drawImage(commanderClapImg, x, y, w, h);
+	   
+	   // ===== COMMANDER CHAT BOX =====
+      ctx.save();
+
+      let bubbleX = x + 20;
+      let bubbleY = y - 60;
+
+      ctx.fillStyle = "white";
+      ctx.strokeStyle = "black";
+      ctx.lineWidth = 2;
+
+      // box
+      ctx.fillRect(bubbleX, bubbleY, 180, 40);
+      ctx.strokeRect(bubbleX, bubbleY, 180, 40);
+
+      // text
+      ctx.fillStyle = "black";
+      ctx.font = "bold 14px monospace";
+      ctx.fillText("Glad you made it", bubbleX + 10, bubbleY + 25);
+      ctx.restore();
+}
+     
+	 
+        // Draw main soldier (the hero who returned)
+        if (soldierImg.complete) {
+            ctx.drawImage(soldierImg, soldier.x, soldier.y, soldier.width, soldier.height);
+        }
+        
+        
+        // Victory text
+        ctx.save();
+        ctx.shadowBlur = 0;
+        ctx.font = "bold 32px 'Courier New'";
+        ctx.fillStyle = "#FFD966";
+        ctx.textAlign = "center";
+        ctx.font = "20px monospace";
+        ctx.fillStyle = "#F5F5DC";
+        ctx.font = "18px monospace";
+        ctx.fillStyle = "#c3e6cb";
+        ctx.restore();
+       
+        
+        return;
+    }
+    
+    // ----- GUNFIRE effect (level 2 & generic)
+    if (shooting && gunfireImg.complete && soldierAlive && currentBG !== 5) {
+        let gunTipX = soldier.facing === "right" ? soldier.x + soldier.width - 25 : soldier.x - 15;
+        let gunTipY = soldier.y + 55;
+        ctx.drawImage(gunfireImg, gunTipX, gunTipY, 45, 45);
+    }
+    
+	
+	// Helicopter level 1
+	if (helicopter.active && heliImg.complete && currentBG === 1) {
+
+    // Flying RIGHT
+    if (helicopter.direction === 1) {
+        ctx.save();
+        ctx.scale(-1, 1);
+
+        ctx.drawImage(
+            heliImg,
+            -helicopter.x - 160,
+            helicopter.y,
+            160,
+            90
+        );
+
+        ctx.restore();
+    }
+
+    // Flying LEFT
+    else {
+        ctx.drawImage(
+            heliImg,
+            helicopter.x,
+            helicopter.y,
+            160,
+            90
+        );
+    }
+}
+    
+    // Birds level 2
+    if (currentBG === 2 && birdsImg.complete) {
+        ctx.save();
+        ctx.scale(-1, 1);
+        ctx.drawImage(birdsImg, -bird.x - 140, bird.y, 140, 90);
+        ctx.restore();
+    }
+    
+    // Speech bubbles
+	//NLP
+    if (showBirdSpeech && currentBG === 2) {
+        let bubbleX = Math.min(canvas.width - 280, Math.max(10, bird.x));
+        ctx.fillStyle = "white";
+        ctx.shadowBlur = 0;
+        ctx.fillRect(bubbleX, bird.y - 55, 280, 48);
+        ctx.strokeStyle = "#2c3e2f";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bubbleX, bird.y - 55, 280, 48);
+        ctx.fillStyle = "#1f3b2c";
+        ctx.font = "bold 15px 'Segoe UI'";
+        ctx.fillText("⚠️ WATCH OUT! TIGER AHEAD!", bubbleX + 12, bird.y - 25);
+    }
+    
+    // Tiger level 2
+	if (currentBG === 2) {
+    if (tiger.alive) {
+        if (tiger.attacking && tigerAttackImg.complete) {
+            ctx.drawImage(tigerAttackImg, tiger.x, tiger.y, tiger.width, tiger.height);
+        } else if (tigerWalkImg.complete) {
+            ctx.drawImage(tigerWalkImg, tiger.x, tiger.y, tiger.width, tiger.height);
+        }
+    } else {
+        if (tigerDeadImg.complete) {
+            ctx.drawImage(
+                tigerDeadImg,
+                tiger.x - 20,
+                tiger.y - 10,
+                tiger.width + 120,
+                tiger.height + 120
+            );
+        }
+    }
+}
+    
+    // Soldier drawing
+    if (soldierImg.complete && currentBG !== 5) {
+        ctx.drawImage(soldierImg, soldier.x, soldier.y, soldier.width, soldier.height);
+    }
+    
+    // Victory message "HOO HOO!"
+    if (showVictoryMsg && currentBG === 4) {
+        ctx.save();
+        ctx.shadowBlur = 0;
+        
+        let msgBoxX = soldier.x - 50;
+        let msgBoxY = soldier.y - 90;
+        let msgBoxWidth = 250;
+        let msgBoxHeight = 55;
+        msgBoxX = Math.max(10, Math.min(canvas.width - msgBoxWidth - 10, msgBoxX));
+        
+        ctx.fillStyle = "#fff8e7";
+        ctx.fillRect(msgBoxX, msgBoxY, msgBoxWidth, msgBoxHeight);
+        ctx.strokeStyle = "#2d8c3c";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(msgBoxX, msgBoxY, msgBoxWidth, msgBoxHeight);
+        
+        ctx.beginPath();
+        ctx.moveTo(msgBoxX + 70, msgBoxY + msgBoxHeight);
+        ctx.lineTo(msgBoxX + 70, msgBoxY + msgBoxHeight + 12);
+        ctx.lineTo(msgBoxX + 50, msgBoxY + msgBoxHeight);
+        ctx.fillStyle = "#fff8e7";
+        ctx.fill();
+        ctx.strokeStyle = "#2d8c3c";
+        ctx.beginPath();
+        ctx.moveTo(msgBoxX + 70, msgBoxY + msgBoxHeight);
+        ctx.lineTo(msgBoxX + 70, msgBoxY + msgBoxHeight + 12);
+        ctx.lineTo(msgBoxX + 50, msgBoxY + msgBoxHeight);
+        ctx.stroke();
+        
+        let bounce = Math.sin(Date.now() * 0.01) * 3;
+        ctx.font = "bold 24px 'Comic Sans MS', 'Courier New'";
+        ctx.fillStyle = "#2d8c3c";
+        ctx.fillText("🎉 Hoo hoo! 🎉", msgBoxX + 25, msgBoxY + 38 + bounce * 0.5);
+        
+        ctx.font = "16px monospace";
+        ctx.fillStyle = "#ffcc00";
+        ctx.fillText("✨", msgBoxX + 15, msgBoxY + 20 + Math.sin(Date.now() * 0.012) * 2);
+        ctx.fillText("✨", msgBoxX + msgBoxWidth - 25, msgBoxY + 30 + Math.cos(Date.now() * 0.015) * 2);
+        
+        ctx.restore();
+    }
+    
+    // Heat speech (level 3)
+    if (showHeatSpeech && currentBG === 3) {
+        let bubbleX = soldier.x - 40;
+        let bubbleY = soldier.y - 80;
+        ctx.fillStyle = "#fff8e7";
+        ctx.fillRect(bubbleX, bubbleY, 240, 50);
+        ctx.strokeStyle = "brown";
+        ctx.strokeRect(bubbleX, bubbleY, 240, 50);
+        ctx.fillStyle = "#a5673f";
+        ctx.font = "14px monospace";
+        ctx.fillText("🥵 So hot... need water...", bubbleX + 12, bubbleY + 30);
+    }
+    
+    // Bottle + drinking
+    if (showBottle && bottleImg.complete && currentBG === 3) {
+        let bottleX = soldier.x + 70;
+        let bottleY = soldier.y + 40;
+        ctx.save();
+        if (drinking) {
+            ctx.translate(bottleX + 12, bottleY + 12);
+            ctx.rotate(-Math.PI / 5);
+            ctx.drawImage(bottleImg, -12, -12, 32, 52);
+        } else {
+            ctx.drawImage(bottleImg, bottleX, bottleY, 32, 52);
+        }
+        ctx.restore();
+    }
+    
+    // Red Mark
+    if (showRedMark && redMarkImg.complete && currentBG === 2) {
+        ctx.drawImage(redMarkImg, soldier.x, soldier.y, soldier.width, soldier.height);
+    }
+    
+	//NLP
+    if (showSoldierSpeech && currentBG === 2) {
+        let bubbleX = soldier.x - 20;
+        let bubbleY = soldier.y - 70;
+        ctx.fillStyle = "#fef7d2";
+        ctx.fillRect(bubbleX, bubbleY, 180, 48);
+        ctx.strokeStyle = "#4f6f3c";
+        ctx.strokeRect(bubbleX, bubbleY, 180, 48);
+        ctx.fillStyle = "#2d4a22";
+        ctx.font = "bold 15px monospace";
+        ctx.fillText("✅ OK, Thank you!", bubbleX + 15, bubbleY + 32);
+    }
+    
+    // Explosion effect level 1
+    if (explosionActive && explosionImg.complete && currentBG === 1) {
+        ctx.drawImage(explosionImg, soldier.x - 30, soldier.y - 30, soldier.width + 70, soldier.height + 70);
+    }
+    
+    // House level 1
+    if (currentBG === 1 && houseImg.complete) {
+        ctx.drawImage(houseImg, house.x, house.y, houseWidth, houseHeight);
+    }
+    
+    // TARGET LOCK + HELICOPTER SNIPER SYSTEM (level 1)
+	//Line-of-sight
+    if (helicopter.active && currentBG === 1 && soldierAlive && !explosionActive) {
+        let soldierCenterX = soldier.x + soldier.width / 2;
+        let soldierCenterY = soldier.y + soldier.height / 2;
+        let heliCenterX = helicopter.x + 80;
+        let heliCenterY = helicopter.y + 45;
+        let horizontalDistance = Math.abs(soldierCenterX - heliCenterX);
+        let insideHouse = soldier.x + soldier.width > house.x && soldier.x < house.x + houseWidth &&
+                          soldier.y + soldier.height > house.y && soldier.y < house.y + houseHeight;
+        
+        if (horizontalDistance <= 200 && !insideHouse) {
+            ctx.beginPath();
+            ctx.moveTo(heliCenterX, heliCenterY);
+            ctx.lineTo(soldierCenterX, soldierCenterY);
+            ctx.strokeStyle = "#ff3333";
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 6]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            if (!targeting) {
+                targeting = true;
+                targetStartTime = Date.now();
+            }
+            if (Date.now() - targetStartTime > 1000 && !explosionActive) {
+                explosionActive = true;
+                soldierAlive = false;
+            }
+        } else {
+            if (!explosionActive) targeting = false;
+        }
+    }
+    
+    // Drops
+    if (currentBG === 1) {
+        for (let drop of drops) {
+            ctx.fillStyle = "#8b5a2b";
+            ctx.fillRect(drop.x, drop.y, drop.size, drop.size);
+        }
+    }
+    
+    // UI Messages
+    if (showMsg && currentBG === 4 && !bridgeActive) {
+        ctx.save();
+        ctx.font = "bold 20px 'Courier New'";
+        ctx.fillStyle = "#ffcc44";
+        ctx.shadowBlur = 0;
+        ctx.fillText("⚠️ RIVER TOO DEEP! PRESS [B] TO DEPLOY BRIDGE", soldier.x - 100, soldier.y - 50);
+        ctx.restore();
+    }
+}
+
+// ===== ANIMATION LOOP =====
+function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+window.addEventListener("load", () => {
+
+    if (currentBG === 2) {
+        soldier.x = 20;
+
+        // FIX TIGER AFTER REFRESH
+        tigerVisible = true;
+        tiger.alive = true;
+        tiger.attacking = false;
+        soldierAlive = true;
+        attackTime = null;
+        showRedMark = false;
+    }
+
+    if (currentBG === 3) {
+        soldier.x = 20;
+    }
+
+    if (currentBG === 4) {
+        soldier.x = 20;
+    }
+
+    if (currentBG === 5) {
+        soldier.x = canvas.width / 2 - soldier.width / 2;
+        soldier.y = canvas.height - 200;
+    }
+
+    if (bgCamp.complete) console.log("Camp background loaded.");
+    if (commanderClapImg.complete) console.log("Commander clap loaded.");
+
+    loop();
+});
+
+window.addEventListener("resize", () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    if (currentBG !== 5) {
+        soldier.y = Math.min(soldier.y, canvas.height - soldier.height);
+    }
+});
+</script>
+</body>
+</html>
