@@ -38,7 +38,7 @@
 </head>
 <body>
 
-<div id="status">📍 ESCAPE THE DESERT</div>
+<div id="status">ESCAPE THE DESERT</div>
 
 <canvas id="canvas"></canvas>
 
@@ -122,7 +122,7 @@ commanderClapImg.src = "ruo.png"; // clap
 let soldier = {
     x: 50,
     y: canvas.height - 180,
-    speed: 7,
+    speed: 6,
     width: 120,
     height: 140,
     facing: "right"
@@ -153,7 +153,7 @@ window.addEventListener("load", () => {
 let helicopter = {
     x: 0,
     y: 100,
-    speed: 6,
+    speed: 5,
     direction: 1, // 1 = right, -1 = left
     active: false
 };
@@ -713,7 +713,7 @@ function draw() {
         ctx.strokeRect(bubbleX, bird.y - 55, 280, 48);
         ctx.fillStyle = "#1f3b2c";
         ctx.font = "bold 15px 'Segoe UI'";
-        ctx.fillText("⚠️ WATCH OUT! TIGER AHEAD!", bubbleX + 12, bird.y - 25);
+        ctx.fillText("WATCH OUT! TIGER AHEAD! Press [S] to shoot", bubbleX + 12, bird.y - 25);
     }
     
     // Tiger level 2
@@ -775,7 +775,7 @@ function draw() {
         let bounce = Math.sin(Date.now() * 0.01) * 3;
         ctx.font = "bold 24px 'Comic Sans MS', 'Courier New'";
         ctx.fillStyle = "#2d8c3c";
-        ctx.fillText("🎉 Hoo hoo! 🎉", msgBoxX + 25, msgBoxY + 38 + bounce * 0.5);
+        ctx.fillText("Woo hoo!", msgBoxX + 25, msgBoxY + 38 + bounce * 0.5);
         
         ctx.font = "16px monospace";
         ctx.fillStyle = "#ffcc00";
@@ -795,7 +795,7 @@ function draw() {
         ctx.strokeRect(bubbleX, bubbleY, 240, 50);
         ctx.fillStyle = "#a5673f";
         ctx.font = "14px monospace";
-        ctx.fillText("🥵 So hot... need water...", bubbleX + 12, bubbleY + 30);
+        ctx.fillText("It'so hot... I need water...", bubbleX + 12, bubbleY + 30);
     }
     
     // Bottle + drinking
@@ -828,7 +828,7 @@ function draw() {
         ctx.strokeRect(bubbleX, bubbleY, 180, 48);
         ctx.fillStyle = "#2d4a22";
         ctx.font = "bold 15px monospace";
-        ctx.fillText("✅ OK, Thank you!", bubbleX + 15, bubbleY + 32);
+        ctx.fillText("Okay, Thank you!", bubbleX + 15, bubbleY + 32);
     }
     
     // Explosion effect level 1
@@ -888,7 +888,7 @@ function draw() {
         ctx.font = "bold 20px 'Courier New'";
         ctx.fillStyle = "#ffcc44";
         ctx.shadowBlur = 0;
-        ctx.fillText("⚠️ RIVER TOO DEEP! PRESS [B] TO DEPLOY BRIDGE", soldier.x - 100, soldier.y - 50);
+        ctx.fillText("RIVER IS TOO DEEP! PRESS [B] to deploy bridge", soldier.x - 100, soldier.y - 50);
         ctx.restore();
     }
 }
