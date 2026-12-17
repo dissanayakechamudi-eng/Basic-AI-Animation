@@ -122,7 +122,7 @@ commanderClapImg.src = "ruo.png"; // clap
 let soldier = {
     x: 50,
     y: canvas.height - 180,
-    speed: 6,
+    speed: 7,
     width: 120,
     height: 140,
     facing: "right"
@@ -153,7 +153,7 @@ window.addEventListener("load", () => {
 let helicopter = {
     x: 0,
     y: 100,
-    speed: 5,
+    speed: 6,
     direction: 1, // 1 = right, -1 = left
     active: false
 };
@@ -423,7 +423,7 @@ function update() {
 
     // ===== LEVEL 2 TIGER & BIRD =====
     if (currentBG === 2) {
-        bird.x += bird.speed;
+		bird.x += bird.speed;
         if (bird.x > canvas.width + 80) bird.x = -80;
 
         if (!dialogueTriggered && soldier.x > 150) {
@@ -573,7 +573,7 @@ function draw() {
         ctx.shadowColor = "black";
         ctx.shadowBlur = 6;
         ctx.textAlign = "center";
-        if (timeOfDay === "morning") ctx.fillText(" EARLY MORNING", canvas.width / 2, 60);
+        if (timeOfDay === "morning") ctx.fillText("EARLY MORNING	[Press 'N' for noon]", canvas.width / 2, 60);
         if (timeOfDay === "noon") ctx.fillText(" SCORCHING NOON", canvas.width / 2, 60);
         ctx.restore();
     }
@@ -707,13 +707,13 @@ function draw() {
         let bubbleX = Math.min(canvas.width - 280, Math.max(10, bird.x));
         ctx.fillStyle = "white";
         ctx.shadowBlur = 0;
-        ctx.fillRect(bubbleX, bird.y - 55, 280, 48);
+        ctx.fillRect(bubbleX, bird.y - 55, 350, 48);
         ctx.strokeStyle = "#2c3e2f";
         ctx.lineWidth = 2;
-        ctx.strokeRect(bubbleX, bird.y - 55, 280, 48);
+        ctx.strokeRect(bubbleX, bird.y - 55, 350, 48);
         ctx.fillStyle = "#1f3b2c";
         ctx.font = "bold 15px 'Segoe UI'";
-        ctx.fillText("WATCH OUT! TIGER AHEAD! Press [S] to shoot", bubbleX + 12, bird.y - 25);
+        ctx.fillText("WATCH OUT! TIGER AHEAD!	[Press 'S' to shoot]", bubbleX + 12, bird.y - 25);
     }
     
     // Tiger level 2
@@ -888,7 +888,7 @@ function draw() {
         ctx.font = "bold 20px 'Courier New'";
         ctx.fillStyle = "#ffcc44";
         ctx.shadowBlur = 0;
-        ctx.fillText("RIVER IS TOO DEEP! PRESS [B] to deploy bridge", soldier.x - 100, soldier.y - 50);
+        ctx.fillText("RIVER IS TOO DEEP! [Press 'B' for bridge]", soldier.x - 100, soldier.y - 50);
         ctx.restore();
     }
 }
